@@ -10,14 +10,20 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, icon, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-strong text-brand-400">
-        {icon ?? <Inbox className="h-6 w-6" />}
+    <div className="flex flex-col items-center justify-center gap-4 px-6 py-12 text-center animate-fade-in">
+      {/* Animated floating icon */}
+      <div className="relative">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-strong text-brand-400 animate-float">
+          {icon ?? <Inbox className="h-7 w-7" />}
+        </div>
+        {/* Decorative rings */}
+        <div className="absolute -inset-2 rounded-3xl border border-dashed border-brand-500/15 animate-pulse-glow" />
+        <div className="absolute -inset-4 rounded-3xl border border-dashed border-brand-500/8" />
       </div>
-      <div>
-        <p className="text-sm font-semibold text-slate-100">{title}</p>
+      <div className="space-y-1.5">
+        <p className="text-sm font-semibold text-slate-100 font-display">{title}</p>
         {description && (
-          <p className="mt-1 max-w-md text-xs text-slate-400">{description}</p>
+          <p className="mt-1 max-w-md text-xs text-slate-400 leading-relaxed">{description}</p>
         )}
       </div>
       {action && <div className="pt-2">{action}</div>}

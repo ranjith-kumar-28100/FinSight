@@ -44,6 +44,15 @@ const PALETTE = [
   "#fbbf24",
 ];
 
+const tooltipStyle = {
+  background: "rgba(11, 16, 32, 0.95)",
+  border: "1px solid rgba(148,163,184,0.15)",
+  borderRadius: 12,
+  fontSize: 12,
+  backdropFilter: "blur(12px)",
+  boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
+};
+
 export function DashboardPage() {
   const { start, end } = useDateRange();
   const health = useQuery({ queryKey: ["health"], queryFn: getHealth });
@@ -77,11 +86,16 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Page header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 animate-enter">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-50">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Overview — {start} → {end}
+          <h1 className="page-title">Dashboard</h1>
+          <p className="page-subtitle">
+            {hasData ? (
+              <>Your financial overview · <span className="text-slate-300">{start}</span> → <span className="text-slate-300">{end}</span></>
+            ) : (
+              "Get started by uploading your bank statements"
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -100,7 +114,7 @@ export function DashboardPage() {
       </div>
 
       {!hasData ? (
-        <Card>
+        <Card glow>
           <EmptyState
             title="No data yet"
             description="Upload an HDFC bank statement (and optionally GPay / Paytm exports) to bring this dashboard to life."
@@ -113,19 +127,21 @@ export function DashboardPage() {
         </Card>
       ) : (
         <>
-          {/* KPI Row */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {/* KPI Row — staggered animation */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="Income"
               value={inr(totals.income)}
               tone="gain"
               icon={ArrowDown}
+              animationDelay={0}
             />
             <KpiCard
               label="Expenses"
               value={inr(totals.expense)}
               tone="loss"
               icon={ArrowUp}
+              animationDelay={60}
             />
             <KpiCard
               label="Net"
@@ -133,58 +149,68 @@ export function DashboardPage() {
               tone={totals.net >= 0 ? "gain" : "loss"}
               icon={Coins}
               deltaLabel={totals.net >= 0 ? "Surplus" : "Deficit"}
+              animationDelay={120}
             />
             <KpiCard
               label="Savings Rate"
               value={pct(savingsRate)}
               tone={savingsRate >= 0.2 ? "gain" : savingsRate >= 0 ? "gold" : "loss"}
               icon={TrendingUp}
+              animationDelay={180}
             />
           </div>
 
           {/* Trend chart */}
           {monthlyTrend.length > 0 && (
-            <Card title="Monthly trend" subtitle="Income · Spend · Net savings">
-              <div className="h-64">
+            <Card
+              title="Monthly trend"
+              subtitle="Income · Spend · Net savings"
+              animationDelay={100}
+            >
+              <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={monthlyTrend}>
-                    <CartesianGrid stroke="rgba(148,163,184,0.08)" />
-                    <XAxis dataKey="month" stroke="#94a3b8" tick={{ fontSize: 11 }} />
+                    <defs>
+                      <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="rgba(148,163,184,0.06)" strokeDasharray="4 4" />
+                    <XAxis dataKey="month" stroke="#64748b" tick={{ fontSize: 11 }} />
                     <YAxis
-                      stroke="#94a3b8"
+                      stroke="#64748b"
                       tick={{ fontSize: 11 }}
                       tickFormatter={(v) => compactInr(v as number)}
                     />
                     <Tooltip
-                      contentStyle={{
-                        background: "#0f172a",
-                        border: "1px solid rgba(148,163,184,0.18)",
-                        borderRadius: 10,
-                        fontSize: 12,
-                      }}
+                      contentStyle={tooltipStyle}
                       formatter={(v) => inr(v as number)}
                     />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
                     <Line
                       type="monotone"
                       dataKey="income"
                       stroke="#10b981"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
+                      strokeWidth={2.5}
+                      dot={{ r: 3, fill: "#10b981", strokeWidth: 0 }}
+                      activeDot={{ r: 5, fill: "#10b981", stroke: "#fff", strokeWidth: 2 }}
                     />
                     <Line
                       type="monotone"
                       dataKey="spend"
                       stroke="#ef4444"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
+                      strokeWidth={2.5}
+                      dot={{ r: 3, fill: "#ef4444", strokeWidth: 0 }}
+                      activeDot={{ r: 5, fill: "#ef4444", stroke: "#fff", strokeWidth: 2 }}
                     />
                     <Line
                       type="monotone"
                       dataKey="savings"
                       stroke="#818cf8"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
+                      strokeWidth={2.5}
+                      dot={{ r: 3, fill: "#818cf8", strokeWidth: 0 }}
+                      activeDot={{ r: 5, fill: "#818cf8", stroke: "#fff", strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -194,7 +220,7 @@ export function DashboardPage() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             {/* Category pie */}
-            <Card title="Spending by category">
+            <Card title="Spending by category" animationDelay={150}>
               {categories.length === 0 ? (
                 <EmptyState title="No category spend in range" />
               ) : (
@@ -208,18 +234,14 @@ export function DashboardPage() {
                         innerRadius={60}
                         outerRadius={100}
                         paddingAngle={2}
+                        strokeWidth={0}
                       >
                         {categories.slice(0, 10).map((_, i) => (
                           <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
                         ))}
                       </Pie>
                       <Tooltip
-                        contentStyle={{
-                          background: "#0f172a",
-                          border: "1px solid rgba(148,163,184,0.18)",
-                          borderRadius: 10,
-                          fontSize: 12,
-                        }}
+                        contentStyle={tooltipStyle}
                         formatter={(v) => inr(v as number)}
                       />
                       <Legend
@@ -234,7 +256,7 @@ export function DashboardPage() {
             </Card>
 
             {/* Top merchants */}
-            <Card title="Top merchants">
+            <Card title="Top merchants" animationDelay={200}>
               {top_merchants.length === 0 ? (
                 <EmptyState title="No merchants in range" />
               ) : (
@@ -248,30 +270,33 @@ export function DashboardPage() {
                       layout="vertical"
                       margin={{ left: 10 }}
                     >
-                      <CartesianGrid stroke="rgba(148,163,184,0.08)" horizontal={false} />
+                      <CartesianGrid stroke="rgba(148,163,184,0.06)" horizontal={false} strokeDasharray="4 4" />
                       <XAxis
                         type="number"
-                        stroke="#94a3b8"
+                        stroke="#64748b"
                         tick={{ fontSize: 11 }}
                         tickFormatter={(v) => compactInr(v as number)}
                       />
                       <YAxis
                         type="category"
                         dataKey="name"
-                        stroke="#94a3b8"
+                        stroke="#64748b"
                         tick={{ fontSize: 11 }}
                         width={110}
                       />
                       <Tooltip
-                        contentStyle={{
-                          background: "#0f172a",
-                          border: "1px solid rgba(148,163,184,0.18)",
-                          borderRadius: 10,
-                          fontSize: 12,
-                        }}
+                        contentStyle={tooltipStyle}
                         formatter={(v) => inr(v as number)}
                       />
-                      <Bar dataKey="total" radius={[0, 6, 6, 0]} fill="#6366f1" />
+                      <Bar dataKey="total" radius={[0, 8, 8, 0]}>
+                        {top_merchants.slice(0, 10).map((_, i) => (
+                          <Cell
+                            key={i}
+                            fill={PALETTE[i % PALETTE.length]}
+                            fillOpacity={0.85}
+                          />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

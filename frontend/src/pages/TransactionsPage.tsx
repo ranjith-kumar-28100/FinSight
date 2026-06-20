@@ -62,10 +62,10 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 animate-enter">
         <div>
-          <h1 className="text-2xl font-bold text-slate-50">Transactions</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="page-title">Transactions</h1>
+          <p className="page-subtitle">
             Source filter defaults to <span className="text-slate-300">Bank</span>.
             Click any bank row to see its wallet drill-down.
           </p>
@@ -80,10 +80,11 @@ export function TransactionsPage() {
         </button>
       </div>
 
-      <Card>
+      {/* Filters */}
+      <Card animate>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <div className="relative flex-1 min-w-[220px] group">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500 group-focus-within:text-brand-400 transition-colors" />
             <input
               className="input pl-9"
               placeholder="Search merchant, description, category…"
@@ -91,35 +92,56 @@ export function TransactionsPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Select
-            label="Direction"
-            value={direction}
-            options={[
-              { value: "all", label: "All" },
-              { value: "debit", label: "Debit" },
-              { value: "credit", label: "Credit" },
-            ]}
-            onChange={(v) => setDirection(v as DirectionFilter)}
-          />
-          <Select
-            label="Source"
-            value={source}
-            options={[
-              { value: "bank", label: "Bank (HDFC)" },
+
+          {/* Direction toggle pills */}
+          <div className="flex rounded-lg border border-line overflow-hidden">
+            {(["all", "debit", "credit"] as DirectionFilter[]).map((d) => (
+              <button
+                key={d}
+                onClick={() => setDirection(d)}
+                className={clsx(
+                  "px-3 py-1.5 text-xs font-medium transition-all duration-200 capitalize",
+                  direction === d
+                    ? "bg-brand-500/20 text-brand-300"
+                    : "text-slate-400 hover:bg-surface-strong hover:text-slate-200"
+                )}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+
+          {/* Source toggle pills */}
+          <div className="flex rounded-lg border border-line overflow-hidden">
+            {([
+              { value: "bank", label: "Bank" },
               { value: "gpay", label: "GPay" },
               { value: "paytm", label: "Paytm" },
               { value: "all", label: "All" },
-            ]}
-            onChange={(v) => setSource(v as SourceFilter)}
-          />
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+            ] as { value: SourceFilter; label: string }[]).map((s) => (
+              <button
+                key={s.value}
+                onClick={() => setSource(s.value)}
+                className={clsx(
+                  "px-3 py-1.5 text-xs font-medium transition-all duration-200",
+                  source === s.value
+                    ? "bg-brand-500/20 text-brand-300"
+                    : "text-slate-400 hover:bg-surface-strong hover:text-slate-200"
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer group">
             <input
               type="checkbox"
               checked={needsReview}
               onChange={(e) => setNeedsReview(e.target.checked)}
-              className="h-3.5 w-3.5 accent-brand-500"
+              className="h-3.5 w-3.5 accent-brand-500 rounded"
             />
-            Needs review only
+            <span className="group-hover:text-slate-200 transition">Needs review only</span>
           </label>
         </div>
       </Card>
@@ -138,13 +160,13 @@ export function TransactionsPage() {
         >
           <div className="max-h-[560px] overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-ink-900/90 backdrop-blur-xl text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              <thead className="table-header">
                 <tr className="border-b border-line">
-                  <th className="py-2 pl-4 text-left">Date</th>
-                  <th className="py-2 text-left">Merchant</th>
-                  <th className="py-2 text-left">Category</th>
-                  <th className="py-2 text-right">Amount</th>
-                  <th className="py-2 text-center pr-4">Flags</th>
+                  <th className="py-2.5 pl-4 text-left">Date</th>
+                  <th className="py-2.5 text-left">Merchant</th>
+                  <th className="py-2.5 text-left hidden md:table-cell">Category</th>
+                  <th className="py-2.5 text-right">Amount</th>
+                  <th className="py-2.5 text-center pr-4 hidden sm:table-cell">Flags</th>
                 </tr>
               </thead>
               <tbody>
@@ -153,17 +175,17 @@ export function TransactionsPage() {
                     key={t.txn_id}
                     onClick={() => t.source === "bank" && setSelectedBank(t)}
                     className={clsx(
-                      "border-b border-line/60 transition hover:bg-surface-strong",
+                      "table-row",
                       t.source === "bank" && "cursor-pointer",
-                      selectedBank?.txn_id === t.txn_id && "bg-brand-500/10"
+                      selectedBank?.txn_id === t.txn_id && "bg-brand-500/10 !border-brand-500/20"
                     )}
                   >
-                    <td className="py-2 pl-4 text-slate-300 tabular whitespace-nowrap">
+                    <td className="py-2.5 pl-4 text-slate-300 tabular whitespace-nowrap">
                       {shortDate(t.date)}
                     </td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2.5 pr-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-slate-100">
+                        <span className="text-slate-100 font-medium">
                           {t.merchant || t.raw_description.slice(0, 32)}
                         </span>
                         {t.enriched_counterparty && (
@@ -177,25 +199,33 @@ export function TransactionsPage() {
                         {t.raw_description}
                       </div>
                     </td>
-                    <td className="py-2 pr-2 text-slate-400">{t.category || "—"}</td>
+                    <td className="py-2.5 pr-2 text-slate-400 hidden md:table-cell">
+                      {t.category ? (
+                        <span className="inline-flex items-center rounded-md bg-surface px-2 py-0.5 text-xs">
+                          {t.category}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td
                       className={clsx(
-                        "py-2 pr-2 text-right font-medium tabular",
+                        "py-2.5 pr-2 text-right font-semibold tabular",
                         t.direction === "credit" ? "text-gain-400" : "text-loss-400"
                       )}
                     >
                       {t.direction === "credit" ? "+" : "−"}
                       {inr(t.amount, true)}
                     </td>
-                    <td className="py-2 pr-4 text-center">
-                      <div className="inline-flex items-center gap-1">
+                    <td className="py-2.5 pr-4 text-center hidden sm:table-cell">
+                      <div className="inline-flex items-center gap-1.5">
                         {t.is_recurring && (
-                          <span title="Recurring">
-                            <Repeat className="h-3.5 w-3.5 text-brand-400" />
+                          <span title="Recurring" className="text-brand-400">
+                            <Repeat className="h-3.5 w-3.5" />
                           </span>
                         )}
                         {t.needs_review && (
-                          <span className="chip-gold !py-0">!</span>
+                          <span className="chip-gold !py-0 !px-1.5 text-[10px]">!</span>
                         )}
                       </div>
                     </td>
@@ -217,6 +247,7 @@ export function TransactionsPage() {
               Close
             </button>
           }
+          glow
         >
           {walletQ.isLoading ? (
             <Spinner />
@@ -264,7 +295,7 @@ export function TransactionsPage() {
         ) : (
           <div className="max-h-72 overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-ink-900/90 text-[10px] uppercase tracking-[0.14em] text-slate-400">
+              <thead className="table-header">
                 <tr className="border-b border-line">
                   <th className="py-2 text-left">Date</th>
                   <th className="py-2 text-left">Source</th>
@@ -274,7 +305,7 @@ export function TransactionsPage() {
               </thead>
               <tbody>
                 {orphansQ.data!.transactions.slice(0, 200).map((t) => (
-                  <tr key={t.txn_id} className="border-b border-line/60">
+                  <tr key={t.txn_id} className="table-row">
                     <td className="py-2 text-slate-300 tabular">{shortDate(t.date)}</td>
                     <td className="py-2 text-slate-500">{t.source.toUpperCase()}</td>
                     <td className="py-2 text-slate-200">{t.counterparty}</td>
@@ -294,37 +325,5 @@ export function TransactionsPage() {
         )}
       </Card>
     </div>
-  );
-}
-
-function Select({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <label className="text-xs">
-      <span className="mr-1.5 text-slate-400">
-        <Filter className="inline h-3 w-3 mr-0.5" />
-        {label}
-      </span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-line bg-ink-800/80 px-2 py-1 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-brand-500"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

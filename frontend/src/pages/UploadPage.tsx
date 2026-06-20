@@ -25,10 +25,10 @@ const ACCEPT = {
   paytm: ".xlsx",
 };
 
-const SLOTS: { key: keyof typeof ACCEPT; label: string; hint: string; icon: any }[] = [
-  { key: "hdfc", label: "HDFC Bank", hint: "Source of truth · XLS/XLSX", icon: Wallet },
-  { key: "gpay", label: "Google Pay", hint: "PDF from Google Takeout", icon: FileText },
-  { key: "paytm", label: "Paytm Wallet", hint: "XLSX passbook export", icon: FileText },
+const SLOTS: { key: keyof typeof ACCEPT; label: string; hint: string; icon: any; accent: string }[] = [
+  { key: "hdfc", label: "HDFC Bank", hint: "Source of truth · XLS/XLSX", icon: Wallet, accent: "from-brand-500/20 to-brand-600/5" },
+  { key: "gpay", label: "Google Pay", hint: "PDF from Google Takeout", icon: FileText, accent: "from-gain-500/20 to-gain-600/5" },
+  { key: "paytm", label: "Paytm Wallet", hint: "XLSX passbook export", icon: FileText, accent: "from-gold-500/20 to-gold-600/5" },
 ];
 
 export function UploadPage() {
@@ -39,6 +39,7 @@ export function UploadPage() {
     paytm: { file: null },
   });
   const [result, setResult] = useState<PipelineResponse | null>(null);
+  const [dragOver, setDragOver] = useState<string | null>(null);
 
   const upload = useMutation({
     mutationFn: () =>
@@ -64,42 +65,78 @@ export function UploadPage() {
 
   const hasAny = Object.values(slots).some((s) => s.file);
 
+  const handleDrop = (key: string, e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(null);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      setSlots({ ...slots, [key]: { file } });
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-50">Upload statements</h1>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="animate-enter">
+        <h1 className="page-title">Upload statements</h1>
+        <p className="page-subtitle">
           The HDFC bank statement drives every total. GPay / Paytm files are
           used purely to enrich UPI merchant names — they never inflate your
           numbers.
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        {SLOTS.map((s) => {
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {SLOTS.map((s, idx) => {
           const Icon = s.icon;
           const slot = slots[s.key];
+          const isDraggedOver = dragOver === s.key;
           return (
-            <Card key={s.key}>
+            <Card key={s.key} animationDelay={idx * 80}>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500/10 text-brand-400">
-                  <Icon className="h-5 w-5" />
+                <div className={clsx(
+                  "flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br shadow-sm transition-transform duration-300",
+                  s.accent,
+                  slot.file && "scale-110"
+                )}>
+                  {slot.file ? (
+                    <CheckCircle2 className="h-5 w-5 text-gain-400 animate-scale-in" />
+                  ) : (
+                    <Icon className="h-5 w-5 text-brand-400" />
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-100">{s.label}</p>
+                  <p className="font-medium text-slate-100 font-display">{s.label}</p>
                   <p className="text-xs text-slate-500">{s.hint}</p>
                 </div>
               </div>
 
               <label
                 className={clsx(
-                  "mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-ink-900/40 px-4 py-6 transition hover:border-brand-500/40 hover:bg-surface-strong",
-                  slot.file && "border-gain-500/40 bg-gain-500/5"
+                  "mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 transition-all duration-300",
+                  slot.file
+                    ? "border-gain-500/40 bg-gain-500/5"
+                    : isDraggedOver
+                    ? "border-brand-400/60 bg-brand-500/10 scale-[1.02]"
+                    : "border-line bg-ink-900/40 hover:border-brand-500/40 hover:bg-surface-strong"
                 )}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(s.key); }}
+                onDragLeave={() => setDragOver(null)}
+                onDrop={(e) => handleDrop(s.key, e)}
               >
-                <CloudUpload className="h-5 w-5 text-brand-400" />
-                <p className="text-xs text-slate-300">
-                  {slot.file ? slot.file.name : "Click to choose file"}
+                <CloudUpload className={clsx(
+                  "h-6 w-6 transition-all duration-300",
+                  slot.file ? "text-gain-400" : isDraggedOver ? "text-brand-300 animate-float" : "text-brand-400"
+                )} />
+                <p className="text-xs text-slate-300 text-center">
+                  {slot.file ? (
+                    <span className="flex items-center gap-1.5">
+                      <span className="font-medium text-gain-400">{slot.file.name}</span>
+                    </span>
+                  ) : (
+                    <span>
+                      <span className="font-medium text-brand-400">Click to choose</span> or drag & drop
+                    </span>
+                  )}
                 </p>
                 <input
                   type="file"
@@ -115,9 +152,10 @@ export function UploadPage() {
               </label>
               {slot.file && (
                 <button
-                  className="mt-2 text-xs text-slate-400 hover:text-slate-200"
+                  className="mt-2 flex items-center gap-1 text-xs text-slate-400 hover:text-loss-400 transition"
                   onClick={() => setSlots({ ...slots, [s.key]: { file: null } })}
                 >
+                  <Trash2 className="h-3 w-3" />
                   Remove
                 </button>
               )}
@@ -165,8 +203,8 @@ export function UploadPage() {
       )}
 
       {result && (
-        <Card title="Pipeline summary">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+        <Card title="Pipeline summary" glow>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
             <Stat label="Parsed" value={result.ingestion.total_parsed ?? 0} />
             <Stat label="Inserted" value={result.ingestion.inserted ?? 0} />
             <Stat label="Linked" value={result.reconciliation.auto_linked ?? 0} />
@@ -188,7 +226,7 @@ export function UploadPage() {
               </ul>
             </div>
           )}
-          <div className="mt-4 flex items-center gap-2 text-sm text-gain-400">
+          <div className="mt-4 flex items-center gap-2 text-sm text-gain-400 animate-scale-in">
             <CheckCircle2 className="h-4 w-4" />
             Pipeline complete — dashboard refreshed.
           </div>
@@ -200,9 +238,9 @@ export function UploadPage() {
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface px-3 py-3">
+    <div className="stat-card">
       <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">{label}</p>
-      <p className="text-lg font-semibold tabular text-slate-100">{value}</p>
+      <p className="text-lg font-bold tabular text-slate-100 font-display">{value}</p>
     </div>
   );
 }

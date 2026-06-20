@@ -51,16 +51,16 @@ export function GoalsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-50">Goals</h1>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="animate-enter">
+        <h1 className="page-title">Goals</h1>
+        <p className="page-subtitle">
           Pick a target and horizon; FinSight checks feasibility against your
           {" "}
           {start} → {end} baseline and suggests adjustments.
         </p>
       </div>
 
-      <Card title="Set your goal">
+      <Card title="Set your goal" glow animationDelay={50}>
         <div className="grid gap-4 md:grid-cols-3">
           <div>
             <label className="label">Target Amount (₹)</label>
@@ -110,7 +110,7 @@ export function GoalsPage() {
       )}
 
       {assess.data && (
-        <Card>
+        <Card animationDelay={0}>
           <VerdictRow
             verdict={assess.data.verdict}
             required={Number(assess.data.required_monthly)}
@@ -125,16 +125,22 @@ export function GoalsPage() {
               </p>
               <ul className="space-y-2">
                 {assess.data.suggestions.map((s, i) => (
-                  <li key={i} className="rounded-xl border border-line bg-surface px-4 py-3">
+                  <li
+                    key={i}
+                    className="rounded-xl border border-line bg-surface px-4 py-3 transition-all duration-200 hover:bg-surface-strong hover:border-slate-600/30"
+                  >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium text-slate-100">
+                      <span className="font-medium text-slate-100 flex items-center gap-2">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-brand-500/15 text-[10px] font-bold text-brand-400">
+                          {i + 1}
+                        </span>
                         {s.action || s.category}
                       </span>
                       <span className="text-xs text-slate-400">
                         Save ~{inr(s.saving_amount ?? 0)}/mo · {(s.reduction_pct ?? 0).toFixed(0)}%
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-400">{s.rationale}</p>
+                    <p className="mt-1.5 text-xs text-slate-400 pl-7">{s.rationale}</p>
                   </li>
                 ))}
               </ul>
@@ -146,6 +152,7 @@ export function GoalsPage() {
       <Card
         title="What-if simulator"
         subtitle="Adjust your top categories to see how your savings gap changes — no LLM call, just code arithmetic."
+        animationDelay={100}
       >
         {insightsQ.isLoading ? (
           <Spinner />
@@ -153,16 +160,27 @@ export function GoalsPage() {
           <EmptyState title="No category data in this range" />
         ) : (
           <>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-2">
               {topCats.map((c) => {
                 const avg = c.total / months;
                 const current = adjustments[c.category] ?? Math.round(avg);
                 const maxV = Math.max(1000, Math.round(avg * 2 + 1000));
+                const isReduced = current < avg * 0.9;
+                const isIncreased = current > avg * 1.1;
                 return (
-                  <div key={c.category}>
+                  <div key={c.category} className="space-y-2">
                     <div className="flex items-baseline justify-between text-xs">
                       <span className="text-slate-200 font-medium">{c.category}</span>
-                      <span className="text-slate-400 tabular">
+                      <span
+                        className={clsx(
+                          "tabular font-medium",
+                          isReduced
+                            ? "text-gain-400"
+                            : isIncreased
+                            ? "text-loss-400"
+                            : "text-slate-400"
+                        )}
+                      >
                         {inr(current)}/mo
                         <span className="ml-2 text-slate-500">
                           (avg {compactInr(avg)})
@@ -181,7 +199,7 @@ export function GoalsPage() {
                           [c.category]: Number(e.target.value),
                         })
                       }
-                      className="mt-2 w-full accent-brand-500"
+                      className="w-full"
                     />
                   </div>
                 );
@@ -205,7 +223,7 @@ export function GoalsPage() {
             </div>
 
             {whatIfM.data && (
-              <div className="mt-5">
+              <div className="mt-5 animate-scale-in">
                 <VerdictRow
                   verdict={whatIfM.data.verdict}
                   required={Number(whatIfM.data.required_monthly)}
@@ -241,25 +259,51 @@ function VerdictRow({
       ? "from-loss-500/20 to-loss-500/5 border-loss-500/30 text-loss-400"
       : "from-gain-500/20 to-gain-500/5 border-gain-500/30 text-gain-400";
 
+  // Calculate a progress percentage for the ring
+  const progress = required > 0 ? Math.min(forecast / required, 1) : 0;
+  const circumference = 2 * Math.PI * 20;
+  const strokeDashoffset = circumference * (1 - progress);
+
   return (
-    <div className={clsx("flex flex-wrap items-center gap-4 rounded-2xl border bg-gradient-to-r px-4 py-3", tone)}>
-      <div className="flex items-center gap-2">
-        <Icon className="h-5 w-5" />
-        <span className="font-semibold">
+    <div className={clsx("flex flex-wrap items-center gap-4 rounded-2xl border bg-gradient-to-r px-4 py-4", tone)}>
+      {/* Progress ring */}
+      <div className="relative h-12 w-12 shrink-0">
+        <svg className="h-12 w-12 -rotate-90" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="3" opacity="0.15" />
+          <circle
+            cx="24"
+            cy="24"
+            r="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-all duration-700 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Icon className="h-4 w-4" />
+        </div>
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <span className="font-semibold font-display">
           {verdict === "shortfall"
             ? `Shortfall of ${inr(gap)}/mo`
             : verdict === "surplus"
             ? `Surplus of ${inr(Math.abs(gap))}/mo`
             : "On track"}
         </span>
-      </div>
-      <div className="flex flex-wrap gap-4 text-xs text-slate-300">
-        <span>
-          Required/mo: <span className="tabular text-slate-100">{inr(required)}</span>
-        </span>
-        <span>
-          {forecastLabel}: <span className="tabular text-slate-100">{inr(forecast)}</span>
-        </span>
+        <div className="flex flex-wrap gap-4 text-xs text-slate-300 mt-1">
+          <span>
+            Required/mo: <span className="tabular text-slate-100 font-medium">{inr(required)}</span>
+          </span>
+          <span>
+            {forecastLabel}: <span className="tabular text-slate-100 font-medium">{inr(forecast)}</span>
+          </span>
+        </div>
       </div>
     </div>
   );

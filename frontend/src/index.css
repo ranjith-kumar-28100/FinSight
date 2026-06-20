@@ -16,55 +16,151 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+
   /* Custom scrollbar */
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-ink-700 rounded-full;
+    background: linear-gradient(180deg, rgba(99, 102, 241, 0.3), rgba(16, 185, 129, 0.2));
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-ink-600;
+    background: linear-gradient(180deg, rgba(99, 102, 241, 0.5), rgba(16, 185, 129, 0.4));
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  /* Firefox scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(99, 102, 241, 0.25) transparent;
+  }
+
+  /* Selection */
+  ::selection {
+    background: rgba(99, 102, 241, 0.35);
+    color: #e2e8f0;
   }
 }
 
 @layer components {
+  /* ── Glass cards ── */
   .glass {
     @apply rounded-2xl border border-line bg-surface backdrop-blur-xl shadow-glass;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .glass:hover {
+    @apply shadow-glass-hover;
+    border-color: rgba(148, 163, 184, 0.18);
   }
   .glass-strong {
     @apply rounded-2xl border border-line bg-surface-strong backdrop-blur-xl shadow-glass;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
+  .glass-strong:hover {
+    @apply shadow-glass-hover;
+    border-color: rgba(148, 163, 184, 0.18);
+  }
+
+  /* Glass with animated gradient border */
+  .glass-glow {
+    @apply glass relative overflow-hidden;
+  }
+  .glass-glow::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      rgba(99, 102, 241, 0.3),
+      rgba(16, 185, 129, 0.2),
+      rgba(245, 158, 11, 0.15),
+      rgba(99, 102, 241, 0.3)
+    );
+    background-size: 300% 300%;
+    animation: gradient-x 6s ease infinite;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .glass-glow:hover::before {
+    opacity: 1;
+  }
+
+  /* ── Buttons ── */
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium
-           transition focus:outline-none focus:ring-2 focus:ring-brand-500/60 disabled:opacity-50
+           transition-all duration-200 ease-out-expo focus:outline-none focus:ring-2 focus:ring-brand-500/60 disabled:opacity-50
            disabled:cursor-not-allowed;
   }
   .btn-primary {
     @apply btn bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-lg shadow-brand-700/30
-           hover:from-brand-500 hover:to-brand-400;
+           hover:from-brand-500 hover:to-brand-400 hover:shadow-brand-600/40 hover:scale-[1.02]
+           active:scale-[0.98];
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%);
+    background-size: 200% 100%;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .btn-primary:hover::after {
+    opacity: 1;
+    animation: shimmer 1.5s infinite linear;
   }
   .btn-ghost {
-    @apply btn border border-line text-slate-300 hover:bg-surface-strong;
+    @apply btn border border-line text-slate-300 hover:bg-surface-strong hover:border-slate-600/40
+           hover:scale-[1.02] active:scale-[0.98];
   }
   .btn-danger {
-    @apply btn border border-loss-500/30 text-loss-400 hover:bg-loss-500/10;
+    @apply btn border border-loss-500/30 text-loss-400 hover:bg-loss-500/10 hover:border-loss-500/50
+           hover:scale-[1.02] active:scale-[0.98];
   }
+
+  /* ── Inputs ── */
   .input {
     @apply w-full rounded-xl border border-line bg-ink-800/60 px-3 py-2 text-sm text-slate-100
            placeholder:text-slate-500 focus:border-brand-500 focus:outline-none focus:ring-2
            focus:ring-brand-500/30;
+    transition: all 0.25s ease-out;
+  }
+  .input:focus {
+    background: rgba(15, 23, 42, 0.8);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15), 0 1px 2px rgba(0, 0, 0, 0.1);
   }
   .label {
     @apply mb-1 block text-xs font-medium uppercase tracking-wider text-slate-400;
   }
+
+  /* ── Chips / tags ── */
   .chip {
     @apply inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5
-           text-xs font-medium text-slate-300;
+           text-xs font-medium text-slate-300 transition-all duration-200;
+  }
+  .chip:hover {
+    @apply bg-surface-strong;
   }
   .chip-gain {
     @apply chip border-gain-500/30 bg-gain-500/10 text-gain-400;
@@ -75,4 +171,113 @@
   .chip-gold {
     @apply chip border-gold-500/30 bg-gold-500/10 text-gold-400;
   }
+
+  /* ── Page headings ── */
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-slate-50 font-display;
+  }
+  .page-subtitle {
+    @apply mt-1 text-sm text-slate-400;
+  }
+
+  /* ── Table polish ── */
+  .table-header {
+    @apply sticky top-0 bg-ink-900/90 backdrop-blur-xl text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400;
+  }
+  .table-row {
+    @apply border-b border-line/60 transition-colors duration-150;
+  }
+  .table-row:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  /* ── Animated entrance ── */
+  .animate-enter {
+    animation: slide-up 0.5s ease-out both;
+  }
+  .animate-enter-delay-1 {
+    animation: slide-up 0.5s ease-out 0.05s both;
+  }
+  .animate-enter-delay-2 {
+    animation: slide-up 0.5s ease-out 0.1s both;
+  }
+  .animate-enter-delay-3 {
+    animation: slide-up 0.5s ease-out 0.15s both;
+  }
+  .animate-enter-delay-4 {
+    animation: slide-up 0.5s ease-out 0.2s both;
+  }
+
+  /* ── Range slider ── */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      rgba(99, 102, 241, 0.3),
+      rgba(99, 102, 241, 0.15)
+    );
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #818cf8, #6366f1);
+    cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+    transition: all 0.2s ease;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 16px rgba(99, 102, 241, 0.6);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #818cf8, #6366f1);
+    cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+    transition: all 0.2s ease;
+  }
+
+  /* ── Typing dots ── */
+  .typing-dot {
+    @apply inline-block h-2 w-2 rounded-full bg-brand-400;
+  }
+
+  /* ── Gradient text ── */
+  .gradient-text {
+    background: linear-gradient(135deg, #818cf8, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Stat grid items ── */
+  .stat-card {
+    @apply rounded-xl border border-line bg-surface px-3 py-3 transition-all duration-200;
+  }
+  .stat-card:hover {
+    @apply bg-surface-strong border-slate-600/30;
+    transform: translateY(-1px);
+  }
+}
+
+/* ── Keyframes (referenced outside Tailwind) ── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes gradient-x {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }

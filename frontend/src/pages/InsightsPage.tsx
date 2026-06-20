@@ -19,73 +19,111 @@ export function InsightsPage() {
 
   const categories = q.data?.categories ?? [];
   const top_merchants = q.data?.top_merchants ?? [];
-  const hasData = categories.length > 0 || top_merchants.length > 0;
+  const totalSpend = categories.reduce((acc, c) => acc + c.total, 0);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-50">Insights</h1>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="animate-enter">
+        <h1 className="page-title">Insights</h1>
+        <p className="page-subtitle">
           Full category and merchant breakdown — {start} → {end}
         </p>
       </div>
 
-      <Card title="Category breakdown">
+      <Card title="Category breakdown" animationDelay={50}>
         {categories.length === 0 ? (
           <EmptyState title="No categorised debits in range" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-[10px] uppercase tracking-[0.14em] text-slate-400">
+              <thead className="table-header">
                 <tr className="border-b border-line">
                   <th className="py-2 text-left">Category</th>
-                  <th className="py-2 text-right">Transactions</th>
+                  <th className="py-2 text-right hidden sm:table-cell">Transactions</th>
                   <th className="py-2 text-right">Total spend</th>
-                  <th className="py-2 text-right">Avg / txn</th>
+                  <th className="py-2 text-right hidden md:table-cell">Avg / txn</th>
+                  <th className="py-2 text-right pr-4">Share</th>
                 </tr>
               </thead>
               <tbody>
-                {categories.map((c) => (
-                  <tr key={c.category} className="border-b border-line/60">
-                    <td className="py-2 text-slate-100">{c.category}</td>
-                    <td className="py-2 text-right text-slate-300 tabular">{c.count}</td>
-                    <td className="py-2 text-right text-loss-400 font-medium tabular">
-                      {inr(c.total, true)}
-                    </td>
-                    <td className="py-2 text-right text-slate-400 tabular">
-                      {inr(c.total / Math.max(c.count, 1), true)}
-                    </td>
-                  </tr>
-                ))}
+                {categories.map((c) => {
+                  const pctOfTotal = totalSpend > 0 ? (c.total / totalSpend) * 100 : 0;
+                  return (
+                    <tr key={c.category} className="table-row group">
+                      <td className="py-2.5 text-slate-100 font-medium">{c.category}</td>
+                      <td className="py-2.5 text-right text-slate-300 tabular hidden sm:table-cell">
+                        {c.count}
+                      </td>
+                      <td className="py-2.5 text-right text-loss-400 font-semibold tabular">
+                        {inr(c.total, true)}
+                      </td>
+                      <td className="py-2.5 text-right text-slate-400 tabular hidden md:table-cell">
+                        {inr(c.total / Math.max(c.count, 1), true)}
+                      </td>
+                      <td className="py-2.5 text-right pr-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <div className="hidden sm:block w-20 h-1.5 rounded-full bg-ink-700 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400 transition-all duration-500"
+                              style={{ width: `${Math.min(pctOfTotal, 100)}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-slate-400 tabular w-10 text-right">
+                            {pctOfTotal.toFixed(1)}%
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </Card>
 
-      <Card title="Top merchants">
+      <Card title="Top merchants" animationDelay={100}>
         {top_merchants.length === 0 ? (
           <EmptyState title="No merchants in range" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-[10px] uppercase tracking-[0.14em] text-slate-400">
+              <thead className="table-header">
                 <tr className="border-b border-line">
                   <th className="py-2 text-left">Merchant</th>
-                  <th className="py-2 text-right">Transactions</th>
+                  <th className="py-2 text-right hidden sm:table-cell">Transactions</th>
                   <th className="py-2 text-right">Total</th>
+                  <th className="py-2 text-right pr-4">Share</th>
                 </tr>
               </thead>
               <tbody>
-                {top_merchants.map((m) => (
-                  <tr key={m.counterparty} className="border-b border-line/60">
-                    <td className="py-2 text-slate-100">{m.counterparty}</td>
-                    <td className="py-2 text-right text-slate-300 tabular">{m.count}</td>
-                    <td className="py-2 text-right text-loss-400 font-medium tabular">
-                      {inr(m.total, true)}
-                    </td>
-                  </tr>
-                ))}
+                {top_merchants.map((m) => {
+                  const pctOfTotal = totalSpend > 0 ? (m.total / totalSpend) * 100 : 0;
+                  return (
+                    <tr key={m.counterparty} className="table-row group">
+                      <td className="py-2.5 text-slate-100 font-medium">{m.counterparty}</td>
+                      <td className="py-2.5 text-right text-slate-300 tabular hidden sm:table-cell">
+                        {m.count}
+                      </td>
+                      <td className="py-2.5 text-right text-loss-400 font-semibold tabular">
+                        {inr(m.total, true)}
+                      </td>
+                      <td className="py-2.5 text-right pr-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <div className="hidden sm:block w-16 h-1.5 rounded-full bg-ink-700 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-loss-500 to-loss-400 transition-all duration-500"
+                              style={{ width: `${Math.min(pctOfTotal, 100)}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-slate-400 tabular w-10 text-right">
+                            {pctOfTotal.toFixed(1)}%
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

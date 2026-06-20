@@ -18,6 +18,18 @@ import { Spinner } from "@/components/Spinner";
 import { getForecast } from "@/api/endpoints";
 import { useDateRange } from "@/hooks/useDateRange";
 import { compactInr, inr, shortMonth } from "@/lib/format";
+import clsx from "clsx";
+
+const tooltipStyle = {
+  background: "rgba(11, 16, 32, 0.95)",
+  border: "1px solid rgba(148,163,184,0.15)",
+  borderRadius: 12,
+  fontSize: 12,
+  backdropFilter: "blur(12px)",
+  boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
+};
+
+const HORIZON_OPTIONS = [1, 2, 3, 6, 9, 12];
 
 export function ForecastPage() {
   const { start, end } = useDateRange();
@@ -56,53 +68,69 @@ export function ForecastPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 animate-enter">
         <div>
-          <h1 className="text-2xl font-bold text-slate-50">Forecast</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="page-title">Forecast</h1>
+          <p className="page-subtitle">
             Projects net savings from the {start} → {end} baseline forward by {horizon} months.
           </p>
         </div>
-        <label className="text-xs text-slate-300">
-          Horizon (months)
-          <input
-            type="number"
-            min={1}
-            max={12}
-            value={horizon}
-            onChange={(e) => setHorizon(Math.max(1, Math.min(12, Number(e.target.value) || 3)))}
-            className="ml-2 w-16 rounded-lg border border-line bg-ink-800/80 px-2 py-1 text-xs text-slate-100"
-          />
-        </label>
+
+        {/* Horizon selector as pill buttons */}
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-400">Horizon</span>
+          <div className="flex rounded-lg border border-line overflow-hidden">
+            {HORIZON_OPTIONS.map((h) => (
+              <button
+                key={h}
+                onClick={() => setHorizon(h)}
+                className={clsx(
+                  "px-3 py-1.5 text-xs font-medium transition-all duration-200",
+                  horizon === h
+                    ? "bg-brand-500/20 text-brand-300"
+                    : "text-slate-400 hover:bg-surface-strong hover:text-slate-200"
+                )}
+              >
+                {h}mo
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <Card title="Savings projection" subtitle="Solid = historical · Dashed = forecast mid · Shaded = low/high band">
+      <Card
+        title="Savings projection"
+        subtitle="Solid = historical · Dashed = forecast mid · Shaded = low/high band"
+        animationDelay={50}
+      >
         <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData}>
-              <CartesianGrid stroke="rgba(148,163,184,0.08)" />
-              <XAxis dataKey="month" stroke="#94a3b8" tick={{ fontSize: 11 }} />
+              <defs>
+                <linearGradient id="forecastBand" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#c084fc" stopOpacity={0.25} />
+                  <stop offset="100%" stopColor="#c084fc" stopOpacity={0.03} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="rgba(148,163,184,0.06)" strokeDasharray="4 4" />
+              <XAxis dataKey="month" stroke="#64748b" tick={{ fontSize: 11 }} />
               <YAxis
-                stroke="#94a3b8"
+                stroke="#64748b"
                 tick={{ fontSize: 11 }}
                 tickFormatter={(v) => compactInr(v as number)}
               />
               <Tooltip
-                contentStyle={{
-                  background: "#0f172a",
-                  border: "1px solid rgba(148,163,184,0.18)",
-                  borderRadius: 10,
-                  fontSize: 12,
-                }}
+                contentStyle={tooltipStyle}
                 formatter={(v) => (Array.isArray(v) ? `${inr(v[0])} – ${inr(v[1])}` : inr(v as number))}
               />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
               <Area
                 type="monotone"
                 dataKey="range"
                 name="Forecast band"
-                fill="rgba(192, 132, 252, 0.18)"
-                stroke="rgba(192, 132, 252, 0.4)"
+                fill="url(#forecastBand)"
+                stroke="rgba(192, 132, 252, 0.35)"
+                strokeWidth={1}
               />
               <Line
                 type="monotone"
@@ -110,7 +138,8 @@ export function ForecastPage() {
                 name="Historical"
                 stroke="#818cf8"
                 strokeWidth={2.5}
-                dot={{ r: 3 }}
+                dot={{ r: 3, fill: "#818cf8", strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: "#818cf8", stroke: "#fff", strokeWidth: 2 }}
               />
               <Line
                 type="monotone"
@@ -119,41 +148,54 @@ export function ForecastPage() {
                 stroke="#c084fc"
                 strokeDasharray="6 3"
                 strokeWidth={2.5}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#c084fc", strokeWidth: 0 }}
+                activeDot={{ r: 6, fill: "#c084fc", stroke: "#fff", strokeWidth: 2 }}
               />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
       </Card>
 
-      <Card title="Projected months" bodyClassName="p-0">
+      <Card title="Projected months" bodyClassName="p-0" animationDelay={100}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-[10px] uppercase tracking-[0.14em] text-slate-400">
+            <thead className="table-header">
               <tr className="border-b border-line">
-                <th className="py-2 pl-4 text-left">Month</th>
-                <th className="py-2 text-right">Income (mid)</th>
-                <th className="py-2 text-right">Fixed</th>
-                <th className="py-2 text-right">Discretionary</th>
-                <th className="py-2 text-right">Savings low</th>
-                <th className="py-2 text-right">Savings mid</th>
-                <th className="py-2 pr-4 text-right">Savings high</th>
+                <th className="py-2.5 pl-4 text-left">Month</th>
+                <th className="py-2.5 text-right">Income (mid)</th>
+                <th className="py-2.5 text-right hidden md:table-cell">Fixed</th>
+                <th className="py-2.5 text-right hidden md:table-cell">Discretionary</th>
+                <th className="py-2.5 text-right hidden sm:table-cell">Savings low</th>
+                <th className="py-2.5 text-right">Savings mid</th>
+                <th className="py-2.5 pr-4 text-right hidden sm:table-cell">Savings high</th>
               </tr>
             </thead>
             <tbody>
-              {q.data.projections.map((p) => (
-                <tr key={p.month} className="border-b border-line/60">
-                  <td className="py-2 pl-4 text-slate-100 font-medium">
-                    {shortMonth(p.month)}
-                  </td>
-                  <td className="py-2 text-right text-slate-300 tabular">{inr(p.income_mid)}</td>
-                  <td className="py-2 text-right text-slate-300 tabular">{inr(p.fixed)}</td>
-                  <td className="py-2 text-right text-slate-300 tabular">{inr(p.discretionary_mid)}</td>
-                  <td className="py-2 text-right text-slate-400 tabular">{inr(p.savings_low)}</td>
-                  <td className="py-2 text-right text-brand-300 font-semibold tabular">{inr(p.savings_mid)}</td>
-                  <td className="py-2 pr-4 text-right text-gain-400 tabular">{inr(p.savings_high)}</td>
-                </tr>
-              ))}
+              {q.data.projections.map((p) => {
+                const mid = Number(p.savings_mid);
+                return (
+                  <tr key={p.month} className="table-row">
+                    <td className="py-2.5 pl-4 text-slate-100 font-medium">
+                      {shortMonth(p.month)}
+                    </td>
+                    <td className="py-2.5 text-right text-slate-300 tabular">{inr(p.income_mid)}</td>
+                    <td className="py-2.5 text-right text-slate-300 tabular hidden md:table-cell">{inr(p.fixed)}</td>
+                    <td className="py-2.5 text-right text-slate-300 tabular hidden md:table-cell">{inr(p.discretionary_mid)}</td>
+                    <td className="py-2.5 text-right text-slate-400 tabular hidden sm:table-cell">{inr(p.savings_low)}</td>
+                    <td
+                      className={clsx(
+                        "py-2.5 text-right font-semibold tabular",
+                        mid >= 0 ? "text-brand-300" : "text-loss-400"
+                      )}
+                    >
+                      {inr(p.savings_mid)}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right text-gain-400 tabular hidden sm:table-cell">
+                      {inr(p.savings_high)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

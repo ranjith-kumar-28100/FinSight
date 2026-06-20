@@ -58,7 +58,9 @@ export function ChatPage() {
       <Card
         title={
           <span className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-brand-400" />
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-500/15">
+              <Bot className="h-3.5 w-3.5 text-brand-400" />
+            </div>
             FinSight Chat
           </span>
         }
@@ -75,28 +77,38 @@ export function ChatPage() {
         }
         bodyClassName="flex h-full min-h-0 flex-col p-0"
         className="flex h-full min-h-0 flex-col"
+        glow
       >
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {history.length === 0 && (
-            <div className="mx-auto max-w-xl py-6 text-center">
-              <Sparkles className="mx-auto h-8 w-8 text-brand-400" />
-              <p className="mt-3 text-sm text-slate-300">
-                Ask anything — totals, categories, recurring payments, or fuzzy
-                lookups like "transactions related to travel".
+            <div className="mx-auto max-w-xl py-8 text-center animate-fade-in">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10 animate-float">
+                <Sparkles className="h-7 w-7 text-brand-400" />
+              </div>
+              <p className="mt-4 text-sm text-slate-300 font-display">
+                Ask anything about your finances
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Numbers come straight from your bank statement. The agent never
-                makes them up.
+                Totals, categories, recurring payments, or fuzzy
+                lookups like "transactions related to travel".
+                Numbers come straight from your bank statement.
               </p>
             </div>
           )}
           {history.map((m, i) => (
-            <div key={i} className="mb-3 flex gap-3">
+            <div
+              key={i}
+              className={`mb-3 flex gap-3 ${
+                m.role === "user"
+                  ? "animate-slide-in-right"
+                  : "animate-slide-in-left"
+              }`}
+            >
               <div
                 className={
                   m.role === "user"
-                    ? "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-500/20 text-brand-300"
-                    : "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gain-500/15 text-gain-400"
+                    ? "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-500/20 text-brand-300 ring-1 ring-brand-500/20"
+                    : "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gain-500/15 text-gain-400 ring-1 ring-gain-500/20"
                 }
               >
                 {m.role === "user" ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
@@ -104,8 +116,8 @@ export function ChatPage() {
               <div
                 className={
                   m.role === "user"
-                    ? "rounded-2xl rounded-tl-sm bg-brand-500/10 px-3.5 py-2 text-sm text-slate-100"
-                    : "rounded-2xl rounded-tl-sm bg-surface-strong px-3.5 py-2 text-sm text-slate-100 whitespace-pre-wrap"
+                    ? "rounded-2xl rounded-tr-sm bg-brand-500/10 px-4 py-2.5 text-sm text-slate-100 border border-brand-500/15"
+                    : "rounded-2xl rounded-tl-sm bg-surface-strong px-4 py-2.5 text-sm text-slate-100 whitespace-pre-wrap border border-line"
                 }
               >
                 {m.content}
@@ -113,9 +125,15 @@ export function ChatPage() {
             </div>
           ))}
           {send.isPending && (
-            <div className="flex gap-3 text-xs text-slate-500">
-              <div className="h-7 w-7 rounded-full bg-gain-500/15 animate-pulse" />
-              Thinking…
+            <div className="flex gap-3 mb-3 animate-slide-in-left">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gain-500/15 text-gain-400 ring-1 ring-gain-500/20">
+                <Bot className="h-3.5 w-3.5" />
+              </div>
+              <div className="rounded-2xl rounded-tl-sm bg-surface-strong px-4 py-3 border border-line flex items-center gap-1.5">
+                <span className="typing-dot animate-bounce-dot-1" />
+                <span className="typing-dot animate-bounce-dot-2" />
+                <span className="typing-dot animate-bounce-dot-3" />
+              </div>
             </div>
           )}
           <div ref={endRef} />
@@ -138,7 +156,7 @@ export function ChatPage() {
               disabled={send.isPending || !input.trim()}
             >
               <Send className="h-4 w-4" />
-              Send
+              <span className="hidden sm:inline">Send</span>
             </button>
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -146,7 +164,7 @@ export function ChatPage() {
               <button
                 key={q}
                 onClick={() => submit(q)}
-                className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-slate-300 hover:bg-surface-strong"
+                className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-slate-300 hover:bg-surface-strong hover:border-slate-600/30 hover:text-slate-100 transition-all duration-200"
                 disabled={send.isPending}
               >
                 {q}
