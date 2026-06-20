@@ -3,10 +3,13 @@
 All queries use parameterized statements — no string concatenation.
 """
 
+import hashlib
 import json
 import logging
+import re
 import sqlite3
 import uuid
+from collections import Counter
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -31,6 +34,39 @@ def _safe_col(row: "sqlite3.Row", name: str):
         return None
 
 
+def _dedup_identity(txn: Transaction) -> tuple[str, str, str, str, str, str]:
+    """Natural identity tuple for a transaction, ignoring the random txn_id.
+
+    The bank's ``Chq./Ref.No.`` (our ``source_ref``) is **not** globally unique —
+    in real HDFC exports the same value recurs across unrelated payments, and
+    non-UPI rows carry no ref at all. So identity also pins date, direction,
+    amount and a normalised narration. The reference is included when present
+    (it disambiguates true same-day same-amount UPI payments), but never used
+    alone.
+    """
+    narration = re.sub(r"\s+", " ", (txn.raw_description or "").strip().lower())
+    return (
+        txn.source.value,
+        txn.date.isoformat(),
+        txn.direction.value,
+        str(txn.amount),
+        txn.source_ref or "",
+        narration,
+    )
+
+
+def _dedup_key(identity: tuple[str, ...], occurrence: int) -> str:
+    """Stable hash of an identity tuple + its occurrence index within a batch.
+
+    The occurrence index lets genuinely repeated rows (e.g. two identical
+    ``Paid to Abus Hospitality Services`` debits on the same day with no UPI
+    ref) coexist, while a re-parse of the same statement produces the same
+    indices — so the insert is idempotent.
+    """
+    payload = "|".join(identity) + f"|{occurrence}"
+    return hashlib.sha1(payload.encode("utf-8")).hexdigest()
+
+
 class TransactionRepository:
     """CRUD operations for the transactions table.
 
@@ -51,19 +87,26 @@ class TransactionRepository:
         """
         sql = """
             INSERT OR IGNORE INTO transactions (
-                txn_id, source, source_ref, date, amount, direction,
+                txn_id, dedup_key, source, source_ref, date, amount, direction,
                 raw_description, counterparty, enriched_counterparty,
                 upi_id, counterparty_app, txn_time, external_tag,
                 category, subcategory,
                 is_recurring, recurring_type, linked_txn_id, confidence,
                 needs_review, user_label, provenance_file, provenance_row,
                 provenance_sheet
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
+        # Occurrence counter makes the key idempotent across re-parses while
+        # still preserving genuine duplicate rows (same identity, different occ).
+        seen: Counter = Counter()
         rows = []
         for txn in transactions:
+            identity = _dedup_identity(txn)
+            occ = seen[identity]
+            seen[identity] += 1
             rows.append((
                 txn.txn_id,
+                _dedup_key(identity, occ),
                 txn.source.value,
                 txn.source_ref,
                 txn.date.isoformat(),

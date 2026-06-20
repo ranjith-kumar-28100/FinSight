@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 _CREATE_TRANSACTIONS_TABLE = """
 CREATE TABLE IF NOT EXISTS transactions (
     txn_id          TEXT PRIMARY KEY,
+    dedup_key       TEXT,
     source          TEXT NOT NULL CHECK(source IN ('bank', 'gpay', 'paytm')),
     source_ref      TEXT DEFAULT '',
     date            TEXT NOT NULL,
@@ -86,6 +87,10 @@ _CREATE_INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category);",
     "CREATE INDEX IF NOT EXISTS idx_transactions_source ON transactions(source);",
     "CREATE INDEX IF NOT EXISTS idx_transactions_ref ON transactions(source_ref);",
+    # UNIQUE: an INSERT OR IGNORE that hits the same natural identity is skipped,
+    # making ingestion idempotent (re-uploads / overlapping statements). NULLs
+    # are distinct in SQLite, so legacy rows predating this column don't clash.
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_dedup ON transactions(dedup_key);",
     "CREATE INDEX IF NOT EXISTS idx_transactions_needs_review ON transactions(needs_review);",
     "CREATE INDEX IF NOT EXISTS idx_transactions_linked ON transactions(linked_txn_id);",
     "CREATE INDEX IF NOT EXISTS idx_transactions_recurring ON transactions(is_recurring);",
@@ -103,6 +108,7 @@ def _ensure_columns(conn: sqlite3.Connection) -> None:
         "counterparty_app",
         "txn_time",
         "external_tag",
+        "dedup_key",
     ):
         if col not in existing:
             conn.execute(f"ALTER TABLE transactions ADD COLUMN {col} TEXT")
@@ -125,9 +131,11 @@ def init_db(db_path: Path) -> None:
         cursor.execute(_CREATE_RECURRING_SERIES_TABLE)
         cursor.execute(_CREATE_MONTHLY_MAPS_TABLE)
         cursor.execute(_CREATE_GOALS_TABLE)
+        # Ensure migrated columns exist BEFORE building indexes — the unique
+        # dedup index references dedup_key, which legacy tables won't have yet.
+        _ensure_columns(conn)
         for idx_sql in _CREATE_INDEXES:
             cursor.execute(idx_sql)
-        _ensure_columns(conn)
         conn.commit()
         logger.info("Database schema initialised successfully.")
     finally:

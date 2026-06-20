@@ -63,18 +63,29 @@ def run_reconciliation(repo: TransactionRepository) -> dict:
     rrn_linked = fuzzy_linked = enriched = queued = 0
 
     # -- Tier 1: deterministic RRN join -----------------------------------
-    bank_by_ref: dict[str, Transaction] = {}
+    # The bank's Chq./Ref.No. is NOT unique — the same normalised value recurs
+    # across unrelated payments — so index every bank row sharing a ref and
+    # require the amount to match too. A genuine RRN match always agrees on
+    # amount, so this only blocks collisions on non-RRN refs.
+    bank_by_ref: dict[str, list[Transaction]] = {}
     for b in bank:
         if b.source_ref:  # empty for non-UPI rows (NACH/EMI/card)
-            bank_by_ref.setdefault(b.source_ref, b)
+            bank_by_ref.setdefault(b.source_ref, []).append(b)
 
     remaining_wallet: list[Transaction] = []
     for w in wallet:
-        bank_txn = bank_by_ref.get(w.source_ref) if w.source_ref else None
-        if bank_txn is not None and bank_txn.txn_id not in linked_bank_ids:
-            repo.link_transactions(bank_txn.txn_id, w.txn_id, 1.0)
-            _enrich(repo, bank_txn, w)
-            linked_bank_ids.add(bank_txn.txn_id)
+        match = None
+        if w.source_ref:
+            for cand in bank_by_ref.get(w.source_ref, []):
+                if cand.txn_id in linked_bank_ids:
+                    continue
+                if cand.amount == w.amount and cand.direction == w.direction:
+                    match = cand
+                    break
+        if match is not None:
+            repo.link_transactions(match.txn_id, w.txn_id, 1.0)
+            _enrich(repo, match, w)
+            linked_bank_ids.add(match.txn_id)
             rrn_linked += 1
             enriched += 1
         else:
